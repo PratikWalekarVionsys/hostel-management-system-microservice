@@ -146,4 +146,12 @@ class RoomControllerTest {
         mockMvc.perform(get("/api/rooms/my-bed"))
             .andExpect(status().isUnauthorized());
     }
+
+    @Test
+    void health_shouldReturn200WithoutToken() throws Exception {
+        mockMvc.perform(get("/api/rooms/health"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.service").value("room-service"))
+            .andExpect(jsonPath("$.status").value("UP"));
+    }
 }
