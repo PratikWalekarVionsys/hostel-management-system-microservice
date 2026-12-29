@@ -2,12 +2,17 @@ package com.hms.fee.controller;
 
 import com.hms.fee.config.AuthenticatedUser;
 import com.hms.fee.dto.CreateFeeInvoiceRequest;
+import com.hms.fee.dto.CreateFeePlanRequest;
 import com.hms.fee.dto.FeeInvoiceResponse;
+import com.hms.fee.dto.FeePlanResponse;
 import com.hms.fee.dto.GenerateMyRoomFeeRequest;
 import com.hms.fee.dto.PayFeeRequest;
+import com.hms.fee.dto.UpdateFeePlanRequest;
 import com.hms.fee.entity.FeeStatus;
+import com.hms.fee.service.FeePlanService;
 import com.hms.fee.service.FeeService;
 import jakarta.validation.Valid;
+import java.util.List;
 import java.util.Map;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -20,6 +25,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -31,9 +37,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class FeeController {
 
     private final FeeService feeService;
+    private final FeePlanService feePlanService;
 
-    public FeeController(FeeService feeService) {
+    public FeeController(FeeService feeService, FeePlanService feePlanService) {
         this.feeService = feeService;
+        this.feePlanService = feePlanService;
     }
 
     @PostMapping
@@ -113,5 +121,30 @@ public class FeeController {
     @GetMapping("/health")
     public ResponseEntity<Map<String, String>> health() {
         return ResponseEntity.ok(Map.of("service", "fee-service", "status", "UP"));
+    }
+
+    @PostMapping("/plans")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<FeePlanResponse> createPlan(@Valid @RequestBody CreateFeePlanRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(feePlanService.createPlan(request));
+    }
+
+    @PutMapping("/plans/{planId}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<FeePlanResponse> updatePlan(
+        @PathVariable Long planId,
+        @Valid @RequestBody UpdateFeePlanRequest request
+    ) {
+        return ResponseEntity.ok(feePlanService.updatePlan(planId, request));
+    }
+
+    @GetMapping("/plans")
+    public ResponseEntity<List<FeePlanResponse>> listPlans(
+        @RequestParam(defaultValue = "false") boolean includeInactive,
+        @AuthenticationPrincipal AuthenticatedUser currentUser
+    ) {
+        boolean isStaff = currentUser != null
+            && ("ADMIN".equals(currentUser.role()) || "WARDEN".equals(currentUser.role()));
+        return ResponseEntity.ok(feePlanService.listPlans(isStaff && includeInactive));
     }
 }

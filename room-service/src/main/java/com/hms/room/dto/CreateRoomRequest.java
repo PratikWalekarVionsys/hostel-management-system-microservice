@@ -10,10 +10,6 @@ import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 
 public record CreateRoomRequest(
-    @NotBlank(message = "Hostel name is required")
-    @Size(max = 100)
-    String hostelName,
-
     @NotBlank(message = "Block is required")
     @Size(max = 50)
     String block,

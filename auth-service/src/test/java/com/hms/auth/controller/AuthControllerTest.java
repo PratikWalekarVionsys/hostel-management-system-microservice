@@ -3,6 +3,8 @@ package com.hms.auth.controller;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -11,15 +13,19 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.hms.auth.config.JwtAuthenticationFilter;
 import com.hms.auth.config.SecurityConfig;
 import com.hms.auth.dto.AuthResponse;
+import com.hms.auth.dto.UserSummaryResponse;
 import com.hms.auth.entity.Role;
 import com.hms.auth.service.AuthService;
 import com.hms.auth.service.JwtService;
 import com.hms.auth.service.RefreshTokenService;
+import java.time.Instant;
+import java.util.List;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -105,5 +111,49 @@ class AuthControllerTest {
         mockMvc.perform(post("/api/auth/refresh"))
             .andExpect(status().isUnauthorized())
             .andExpect(jsonPath("$.status").value(401));
+    }
+
+    @Test
+    void listUsers_shouldReturn403_whenCallerIsWarden() throws Exception {
+        mockMvc.perform(get("/api/auth/users")
+                .with(user("warden@hms.com").roles("WARDEN")))
+            .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void listUsers_shouldReturn200_whenCallerIsAdmin() throws Exception {
+        when(authService.listUsers(any(), any(), any()))
+            .thenReturn(new PageImpl<>(List.of()));
+
+        mockMvc.perform(get("/api/auth/users")
+                .with(user("admin@hms.com").roles("ADMIN")))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.content").isArray());
+    }
+
+    @Test
+    void suspendUser_shouldReturn200_whenCallerIsAdmin() throws Exception {
+        UserSummaryResponse response = new UserSummaryResponse(
+            2L, "Warden Bob", "warden@hms.com", Role.WARDEN, true, Instant.now()
+        );
+        when(authService.suspendUser(2L)).thenReturn(response);
+
+        mockMvc.perform(patch("/api/auth/users/2/suspend")
+                .with(user("admin@hms.com").roles("ADMIN")))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.suspended").value(true));
+    }
+
+    @Test
+    void activateUser_shouldReturn200_whenCallerIsAdmin() throws Exception {
+        UserSummaryResponse response = new UserSummaryResponse(
+            2L, "Warden Bob", "warden@hms.com", Role.WARDEN, false, Instant.now()
+        );
+        when(authService.activateUser(2L)).thenReturn(response);
+
+        mockMvc.perform(patch("/api/auth/users/2/activate")
+                .with(user("admin@hms.com").roles("ADMIN")))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.suspended").value(false));
     }
 }

@@ -3,10 +3,13 @@ package com.hms.auth.service;
 import com.hms.auth.dto.AuthResponse;
 import com.hms.auth.dto.LoginRequest;
 import com.hms.auth.dto.RegisterRequest;
+import com.hms.auth.dto.UserSummaryResponse;
 import com.hms.auth.entity.Role;
 import com.hms.auth.entity.User;
 import com.hms.auth.repository.UserRepository;
 import com.hms.auth.service.RefreshTokenService.RotatedToken;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -52,6 +55,13 @@ public class AuthService {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid email or password");
         }
 
+        if (user.isSuspended()) {
+            throw new ResponseStatusException(
+                HttpStatus.FORBIDDEN,
+                "Account is suspended. Contact administrator."
+            );
+        }
+
         return issueTokens(user);
     }
 
@@ -73,6 +83,36 @@ public class AuthService {
     @Transactional
     public void logout(String rawRefreshToken) {
         refreshTokenService.revokeToken(rawRefreshToken);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<UserSummaryResponse> listUsers(Role role, Boolean suspended, Pageable pageable) {
+        return userRepository.searchUsers(role, suspended, pageable)
+            .map(this::toUserSummary);
+    }
+
+    @Transactional
+    public UserSummaryResponse suspendUser(Long userId) {
+        User user = userRepository.findById(userId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+
+        if (user.getRole() == Role.ADMIN) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Cannot suspend an ADMIN account");
+        }
+
+        user.setSuspended(true);
+        User saved = userRepository.save(user);
+        refreshTokenService.revokeAllForUser(userId);
+        return toUserSummary(saved);
+    }
+
+    @Transactional
+    public UserSummaryResponse activateUser(Long userId) {
+        User user = userRepository.findById(userId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+
+        user.setSuspended(false);
+        return toUserSummary(userRepository.save(user));
     }
 
     private AuthResponse registerWithRole(RegisterRequest request, Role role) {
@@ -101,6 +141,17 @@ public class AuthService {
             user.getFullName(),
             user.getEmail(),
             user.getRole()
+        );
+    }
+
+    private UserSummaryResponse toUserSummary(User user) {
+        return new UserSummaryResponse(
+            user.getId(),
+            user.getFullName(),
+            user.getEmail(),
+            user.getRole(),
+            user.isSuspended(),
+            user.getCreatedAt()
         );
     }
 }

@@ -15,8 +15,11 @@ import com.hms.fee.config.JwtAuthenticationFilter;
 import com.hms.fee.config.JwtService;
 import com.hms.fee.config.SecurityConfig;
 import com.hms.fee.dto.FeeInvoiceResponse;
+import com.hms.fee.dto.FeePlanResponse;
 import com.hms.fee.entity.FeeStatus;
 import com.hms.fee.entity.PaymentMethod;
+import com.hms.fee.entity.PlanDuration;
+import com.hms.fee.service.FeePlanService;
 import com.hms.fee.service.FeeService;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -42,6 +45,9 @@ class FeeControllerTest {
 
     @MockitoBean
     private FeeService feeService;
+
+    @MockitoBean
+    private FeePlanService feePlanService;
 
     @MockitoBean
     private JwtService jwtService;
@@ -78,7 +84,8 @@ class FeeControllerTest {
     void createInvoice_shouldReturn201_whenCallerIsWarden() throws Exception {
         FeeInvoiceResponse response = new FeeInvoiceResponse(
             10L, 7L, "john@hms.com", 1L, "101", "B1", "2026-12",
-            new BigDecimal("5000"), LocalDate.of(2026, 12, 10),
+            new BigDecimal("5000"), null, null, 1, BigDecimal.ZERO, BigDecimal.ZERO,
+            LocalDate.of(2026, 12, 10),
             FeeStatus.PENDING, null, null, null, "Dec rent", Instant.now()
         );
         when(feeService.createInvoice(any())).thenReturn(response);
@@ -113,7 +120,8 @@ class FeeControllerTest {
 
         FeeInvoiceResponse response = new FeeInvoiceResponse(
             10L, 7L, "john@hms.com", 1L, "101", "B1", "2026-12",
-            new BigDecimal("5000"), LocalDate.of(2026, 12, 10),
+            new BigDecimal("5000"), null, null, 1, BigDecimal.ZERO, BigDecimal.ZERO,
+            LocalDate.of(2026, 12, 10),
             FeeStatus.PAID, Instant.now(), PaymentMethod.UPI, "TXN-123", null, Instant.now()
         );
         when(feeService.payInvoice(eq(10L), eq(7L), eq("STUDENT"), any())).thenReturn(response);
@@ -148,5 +156,52 @@ class FeeControllerTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.service").value("fee-service"))
             .andExpect(jsonPath("$.status").value("UP"));
+    }
+
+    @Test
+    void createPlan_shouldReturn403_whenCallerIsWarden() throws Exception {
+        mockMvc.perform(post("/api/fees/plans")
+                .with(user("warden@hms.com").roles("WARDEN"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Yearly\",\"duration\":\"YEARLY\",\"discountPercent\":15}"))
+            .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void createPlan_shouldReturn201_whenCallerIsAdmin() throws Exception {
+        FeePlanResponse response = new FeePlanResponse(
+            1L, "Annual Saver", PlanDuration.YEARLY, 12, new BigDecimal("15.00"), "15% off", true, Instant.now()
+        );
+        when(feePlanService.createPlan(any())).thenReturn(response);
+
+        mockMvc.perform(post("/api/fees/plans")
+                .with(user("admin@hms.com").roles("ADMIN"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Annual Saver\",\"duration\":\"YEARLY\",\"discountPercent\":15}"))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.durationMonths").value(12))
+            .andExpect(jsonPath("$.discountPercent").value(15.0));
+    }
+
+    @Test
+    void createPlan_shouldReturn400_whenDiscountOver100() throws Exception {
+        mockMvc.perform(post("/api/fees/plans")
+                .with(user("admin@hms.com").roles("ADMIN"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Bad Plan\",\"duration\":\"YEARLY\",\"discountPercent\":120}"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.status").value(400));
+    }
+
+    @Test
+    void listPlans_shouldReturn200_whenCallerIsStudent() throws Exception {
+        when(feePlanService.listPlans(false)).thenReturn(List.of(
+            new FeePlanResponse(1L, "Annual Saver", PlanDuration.YEARLY, 12, new BigDecimal("15.00"), null, true, Instant.now())
+        ));
+
+        mockMvc.perform(get("/api/fees/plans")
+                .with(user("john@hms.com").roles("STUDENT")))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[0].name").value("Annual Saver"));
     }
 }

@@ -62,7 +62,6 @@ class RoomControllerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {
-                      "hostelName":"Boys Hostel A",
                       "block":"A",
                       "floor":1,
                       "roomNumber":"101",
@@ -88,7 +87,6 @@ class RoomControllerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {
-                      "hostelName":"Boys Hostel A",
                       "block":"A",
                       "floor":1,
                       "roomNumber":"101",

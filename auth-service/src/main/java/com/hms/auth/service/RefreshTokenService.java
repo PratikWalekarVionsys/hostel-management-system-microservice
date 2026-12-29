@@ -63,12 +63,22 @@ public class RefreshTokenService {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Refresh token has expired");
         }
 
+        User user = existing.getUser();
+        if (user.isSuspended()) {
+            refreshTokenRepository.revokeAllActiveByUserId(user.getId());
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Account is suspended");
+        }
+
         existing.setRevoked(true);
         refreshTokenRepository.save(existing);
 
-        User user = existing.getUser();
         String newRawToken = createRefreshToken(user);
         return new RotatedToken(user, newRawToken);
+    }
+
+    @Transactional
+    public void revokeAllForUser(Long userId) {
+        refreshTokenRepository.revokeAllActiveByUserId(userId);
     }
 
     @Transactional

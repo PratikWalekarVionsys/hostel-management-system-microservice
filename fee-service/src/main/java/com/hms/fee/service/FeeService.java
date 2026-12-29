@@ -7,8 +7,11 @@ import com.hms.fee.dto.GenerateMyRoomFeeRequest;
 import com.hms.fee.dto.PayFeeRequest;
 import com.hms.fee.dto.RoomBedClientResponse;
 import com.hms.fee.entity.FeeInvoice;
+import com.hms.fee.entity.FeePlan;
 import com.hms.fee.entity.FeeStatus;
 import com.hms.fee.repository.FeeInvoiceRepository;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.YearMonth;
 import java.util.UUID;
@@ -22,18 +25,23 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 public class FeeService {
 
+    private static final BigDecimal HUNDRED = new BigDecimal("100");
+
     private final FeeInvoiceRepository feeInvoiceRepository;
     private final RoomClient roomClient;
     private final FeeEventPublisher feeEventPublisher;
+    private final FeePlanService feePlanService;
 
     public FeeService(
         FeeInvoiceRepository feeInvoiceRepository,
         RoomClient roomClient,
-        FeeEventPublisher feeEventPublisher
+        FeeEventPublisher feeEventPublisher,
+        FeePlanService feePlanService
     ) {
         this.feeInvoiceRepository = feeInvoiceRepository;
         this.roomClient = roomClient;
         this.feeEventPublisher = feeEventPublisher;
+        this.feePlanService = feePlanService;
     }
 
     @Transactional
@@ -74,8 +82,20 @@ public class FeeService {
             );
         }
 
+        FeePlan selectedPlan = request.planId() != null
+            ? feePlanService.getActivePlanOrThrow(request.planId())
+            : null;
+
         RoomBedClientResponse allocatedBed = roomClient.getMyAllocatedBed(authorizationHeader);
         YearMonth ym = YearMonth.parse(request.billingMonth());
+
+        int months = selectedPlan != null ? selectedPlan.getDurationMonths() : 1;
+        BigDecimal discountPercent = selectedPlan != null ? selectedPlan.getDiscountPercent() : BigDecimal.ZERO;
+        BigDecimal baseAmount = allocatedBed.monthlyFee().multiply(BigDecimal.valueOf(months));
+        BigDecimal discountAmount = baseAmount
+            .multiply(discountPercent)
+            .divide(HUNDRED, 2, RoundingMode.HALF_UP);
+        BigDecimal finalAmount = baseAmount.subtract(discountAmount).setScale(2, RoundingMode.HALF_UP);
 
         FeeInvoice invoice = new FeeInvoice();
         invoice.setStudentId(studentId);
@@ -84,10 +104,21 @@ public class FeeService {
         invoice.setRoomNumber(allocatedBed.roomNumber());
         invoice.setBedNumber(allocatedBed.bedNumber());
         invoice.setBillingMonth(request.billingMonth());
-        invoice.setAmount(allocatedBed.monthlyFee());
+        invoice.setAmount(finalAmount);
+        invoice.setDurationMonths(months);
+        invoice.setDiscountPercent(discountPercent);
+        invoice.setDiscountAmount(discountAmount);
+        if (selectedPlan != null) {
+            invoice.setPlanId(selectedPlan.getId());
+            invoice.setPlanName(selectedPlan.getName());
+            invoice.setNotes(
+                selectedPlan.getName() + " (" + months + " mo, " + discountPercent + "% off) - " + allocatedBed.hostelName()
+            );
+        } else {
+            invoice.setNotes("Monthly room fee for " + allocatedBed.hostelName());
+        }
         invoice.setDueDate(ym.atDay(10));
         invoice.setStatus(FeeStatus.PENDING);
-        invoice.setNotes("Monthly room fee for " + allocatedBed.hostelName());
 
         return toResponse(feeInvoiceRepository.save(invoice));
     }
@@ -201,6 +232,11 @@ public class FeeService {
             invoice.getBedNumber(),
             invoice.getBillingMonth(),
             invoice.getAmount(),
+            invoice.getPlanId(),
+            invoice.getPlanName(),
+            invoice.getDurationMonths(),
+            invoice.getDiscountPercent(),
+            invoice.getDiscountAmount(),
             invoice.getDueDate(),
             invoice.getStatus(),
             invoice.getPaidAt(),

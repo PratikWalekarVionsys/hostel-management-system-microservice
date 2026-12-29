@@ -9,6 +9,7 @@ import static org.mockito.Mockito.when;
 import com.hms.auth.dto.AuthResponse;
 import com.hms.auth.dto.LoginRequest;
 import com.hms.auth.dto.RegisterRequest;
+import com.hms.auth.dto.UserSummaryResponse;
 import com.hms.auth.entity.Role;
 import com.hms.auth.entity.User;
 import com.hms.auth.repository.UserRepository;
@@ -146,5 +147,52 @@ class AuthServiceTest {
         authService.logout("raw-refresh");
 
         verify(refreshTokenService).revokeToken("raw-refresh");
+    }
+
+    @Test
+    void login_shouldThrowForbidden_whenUserIsSuspended() {
+        savedStudent.setSuspended(true);
+        LoginRequest request = new LoginRequest("john@hms.com", "secret123");
+        when(userRepository.findByEmail("john@hms.com")).thenReturn(Optional.of(savedStudent));
+        when(passwordEncoder.matches("secret123", "hashed-pw")).thenReturn(true);
+
+        assertThatThrownBy(() -> authService.login(request))
+            .isInstanceOf(ResponseStatusException.class)
+            .extracting(ex -> ((ResponseStatusException) ex).getStatusCode())
+            .isEqualTo(HttpStatus.FORBIDDEN);
+    }
+
+    @Test
+    void suspendUser_shouldMarkSuspendedAndRevokeTokens() {
+        when(userRepository.findById(1L)).thenReturn(Optional.of(savedStudent));
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        UserSummaryResponse response = authService.suspendUser(1L);
+
+        assertThat(response.suspended()).isTrue();
+        verify(refreshTokenService).revokeAllForUser(1L);
+    }
+
+    @Test
+    void suspendUser_shouldThrowConflict_whenTargetIsAdmin() {
+        User admin = new User("Admin", "admin@hms.com", "pw", Role.ADMIN);
+        ReflectionTestUtils.setField(admin, "id", 99L);
+        when(userRepository.findById(99L)).thenReturn(Optional.of(admin));
+
+        assertThatThrownBy(() -> authService.suspendUser(99L))
+            .isInstanceOf(ResponseStatusException.class)
+            .extracting(ex -> ((ResponseStatusException) ex).getStatusCode())
+            .isEqualTo(HttpStatus.CONFLICT);
+    }
+
+    @Test
+    void activateUser_shouldClearSuspendedFlag() {
+        savedStudent.setSuspended(true);
+        when(userRepository.findById(1L)).thenReturn(Optional.of(savedStudent));
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        UserSummaryResponse response = authService.activateUser(1L);
+
+        assertThat(response.suspended()).isFalse();
     }
 }

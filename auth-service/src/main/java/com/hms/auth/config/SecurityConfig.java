@@ -42,7 +42,7 @@ public class SecurityConfig {
                     "/api/auth/validate",
                     "/api/auth/health"
                 ).permitAll()
-                .requestMatchers("/api/auth/register/warden").hasRole("ADMIN")
+                .requestMatchers("/api/auth/register/warden", "/api/auth/users/**").hasRole("ADMIN")
                 .anyRequest().authenticated()
             )
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)

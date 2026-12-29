@@ -16,7 +16,8 @@ import java.time.Instant;
 @Table(
     name = "users",
     indexes = {
-        @Index(name = "idx_users_email", columnList = "email", unique = true)
+        @Index(name = "idx_users_email", columnList = "email", unique = true),
+        @Index(name = "idx_users_role_suspended", columnList = "role, suspended")
     }
 )
 public class User {
@@ -37,6 +38,9 @@ public class User {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Role role;
+
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean suspended = false;
 
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
@@ -90,6 +94,14 @@ public class User {
 
     public void setRole(Role role) {
         this.role = role;
+    }
+
+    public boolean isSuspended() {
+        return suspended;
+    }
+
+    public void setSuspended(boolean suspended) {
+        this.suspended = suspended;
     }
 
     public Instant getCreatedAt() {

@@ -18,6 +18,7 @@ import com.hms.room.repository.RoomRepository;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -31,29 +32,32 @@ public class RoomService {
     private final RoomRepository roomRepository;
     private final BedRepository bedRepository;
     private final RoomEventPublisher roomEventPublisher;
+    private final String defaultHostelName;
 
     public RoomService(
         RoomRepository roomRepository,
         BedRepository bedRepository,
-        RoomEventPublisher roomEventPublisher
+        RoomEventPublisher roomEventPublisher,
+        @Value("${app.hostel.name:Main Hostel}") String defaultHostelName
     ) {
         this.roomRepository = roomRepository;
         this.bedRepository = bedRepository;
         this.roomEventPublisher = roomEventPublisher;
+        this.defaultHostelName = defaultHostelName;
     }
 
     @Transactional
     public RoomDetailResponse createRoom(CreateRoomRequest request) {
         if (roomRepository.existsByHostelNameIgnoreCaseAndRoomNumberIgnoreCase(
-            request.hostelName(), request.roomNumber())) {
+            defaultHostelName, request.roomNumber())) {
             throw new ResponseStatusException(
                 HttpStatus.CONFLICT,
-                "Room " + request.roomNumber() + " already exists in " + request.hostelName()
+                "Room " + request.roomNumber() + " already exists"
             );
         }
 
         Room room = new Room();
-        room.setHostelName(request.hostelName().trim());
+        room.setHostelName(defaultHostelName);
         room.setBlock(request.block().trim());
         room.setFloor(request.floor());
         room.setRoomNumber(request.roomNumber().trim());

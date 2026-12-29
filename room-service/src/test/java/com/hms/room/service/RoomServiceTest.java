@@ -40,7 +40,6 @@ class RoomServiceTest {
     @Mock
     private RoomEventPublisher roomEventPublisher;
 
-    @InjectMocks
     private RoomService roomService;
 
     private Room room;
@@ -48,6 +47,7 @@ class RoomServiceTest {
 
     @BeforeEach
     void setUp() {
+        roomService = new RoomService(roomRepository, bedRepository, roomEventPublisher, "Main Hostel");
         room = new Room();
         ReflectionTestUtils.setField(room, "id", 10L);
         room.setHostelName("Boys Hostel A");
@@ -68,10 +68,10 @@ class RoomServiceTest {
     @Test
     void createRoom_shouldGenerateBedsAndReturnResponse() {
         CreateRoomRequest request = new CreateRoomRequest(
-            "Boys Hostel A", "A", 1, "102", RoomType.TRIPLE, 3,
+            "A", 1, "102", RoomType.TRIPLE, 3,
             new BigDecimal("4500.00"), true, false, "Corner room"
         );
-        when(roomRepository.existsByHostelNameIgnoreCaseAndRoomNumberIgnoreCase("Boys Hostel A", "102"))
+        when(roomRepository.existsByHostelNameIgnoreCaseAndRoomNumberIgnoreCase("Main Hostel", "102"))
             .thenReturn(false);
         when(roomRepository.save(any(Room.class))).thenAnswer(inv -> {
             Room saved = inv.getArgument(0);
@@ -82,6 +82,7 @@ class RoomServiceTest {
         RoomDetailResponse response = roomService.createRoom(request);
 
         assertThat(response.id()).isEqualTo(11L);
+        assertThat(response.hostelName()).isEqualTo("Main Hostel");
         assertThat(response.capacity()).isEqualTo(3);
         assertThat(response.availableBeds()).isEqualTo(3);
         assertThat(response.beds()).extracting(BedResponse::bedNumber).containsExactly("B1", "B2", "B3");
@@ -90,10 +91,10 @@ class RoomServiceTest {
     @Test
     void createRoom_shouldThrowConflict_whenRoomAlreadyExistsInHostel() {
         CreateRoomRequest request = new CreateRoomRequest(
-            "Boys Hostel A", "A", 1, "101", RoomType.DOUBLE, 2,
+            "A", 1, "101", RoomType.DOUBLE, 2,
             new BigDecimal("5000.00"), false, false, null
         );
-        when(roomRepository.existsByHostelNameIgnoreCaseAndRoomNumberIgnoreCase("Boys Hostel A", "101"))
+        when(roomRepository.existsByHostelNameIgnoreCaseAndRoomNumberIgnoreCase("Main Hostel", "101"))
             .thenReturn(true);
 
         assertThatThrownBy(() -> roomService.createRoom(request))

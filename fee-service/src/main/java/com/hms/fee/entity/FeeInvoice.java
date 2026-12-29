@@ -51,6 +51,19 @@ public class FeeInvoice {
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal amount;
 
+    private Long planId;
+
+    @Column(length = 100)
+    private String planName;
+
+    private Integer durationMonths;
+
+    @Column(precision = 5, scale = 2)
+    private BigDecimal discountPercent;
+
+    @Column(precision = 10, scale = 2)
+    private BigDecimal discountAmount;
+
     @Column(nullable = false)
     private LocalDate dueDate;
 
@@ -149,6 +162,46 @@ public class FeeInvoice {
 
     public void setAmount(BigDecimal amount) {
         this.amount = amount;
+    }
+
+    public Long getPlanId() {
+        return planId;
+    }
+
+    public void setPlanId(Long planId) {
+        this.planId = planId;
+    }
+
+    public String getPlanName() {
+        return planName;
+    }
+
+    public void setPlanName(String planName) {
+        this.planName = planName;
+    }
+
+    public Integer getDurationMonths() {
+        return durationMonths;
+    }
+
+    public void setDurationMonths(Integer durationMonths) {
+        this.durationMonths = durationMonths;
+    }
+
+    public BigDecimal getDiscountPercent() {
+        return discountPercent;
+    }
+
+    public void setDiscountPercent(BigDecimal discountPercent) {
+        this.discountPercent = discountPercent;
+    }
+
+    public BigDecimal getDiscountAmount() {
+        return discountAmount;
+    }
+
+    public void setDiscountAmount(BigDecimal discountAmount) {
+        this.discountAmount = discountAmount;
     }
 
     public LocalDate getDueDate() {
