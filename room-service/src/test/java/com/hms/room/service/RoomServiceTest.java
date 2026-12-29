@@ -37,6 +37,9 @@ class RoomServiceTest {
     @Mock
     private BedRepository bedRepository;
 
+    @Mock
+    private RoomEventPublisher roomEventPublisher;
+
     @InjectMocks
     private RoomService roomService;
 

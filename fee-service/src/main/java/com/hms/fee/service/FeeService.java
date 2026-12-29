@@ -2,6 +2,7 @@ package com.hms.fee.service;
 
 import com.hms.fee.dto.CreateFeeInvoiceRequest;
 import com.hms.fee.dto.FeeInvoiceResponse;
+import com.hms.fee.dto.FeePaidEvent;
 import com.hms.fee.dto.GenerateMyRoomFeeRequest;
 import com.hms.fee.dto.PayFeeRequest;
 import com.hms.fee.dto.RoomBedClientResponse;
@@ -23,10 +24,16 @@ public class FeeService {
 
     private final FeeInvoiceRepository feeInvoiceRepository;
     private final RoomClient roomClient;
+    private final FeeEventPublisher feeEventPublisher;
 
-    public FeeService(FeeInvoiceRepository feeInvoiceRepository, RoomClient roomClient) {
+    public FeeService(
+        FeeInvoiceRepository feeInvoiceRepository,
+        RoomClient roomClient,
+        FeeEventPublisher feeEventPublisher
+    ) {
         this.feeInvoiceRepository = feeInvoiceRepository;
         this.roomClient = roomClient;
+        this.feeEventPublisher = feeEventPublisher;
     }
 
     @Transactional
@@ -118,7 +125,23 @@ public class FeeService {
             invoice.setNotes(request.notes().trim());
         }
 
-        return toResponse(feeInvoiceRepository.save(invoice));
+        FeeInvoice saved = feeInvoiceRepository.save(invoice);
+        feeEventPublisher.publishFeePaid(new FeePaidEvent(
+            UUID.randomUUID().toString(),
+            saved.getId(),
+            saved.getStudentId(),
+            saved.getStudentEmail(),
+            saved.getRoomId(),
+            saved.getRoomNumber(),
+            saved.getBedNumber(),
+            saved.getBillingMonth(),
+            saved.getAmount(),
+            saved.getPaymentMethod(),
+            saved.getTransactionReference(),
+            saved.getPaidAt()
+        ));
+
+        return toResponse(saved);
     }
 
     @Transactional(readOnly = true)

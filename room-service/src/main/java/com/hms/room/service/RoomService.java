@@ -3,6 +3,7 @@ package com.hms.room.service;
 import com.hms.room.dto.BedResponse;
 import com.hms.room.dto.CreateRoomRequest;
 import com.hms.room.dto.MyBedResponse;
+import com.hms.room.dto.RoomAllocatedEvent;
 import com.hms.room.dto.RoomDetailResponse;
 import com.hms.room.dto.RoomSummaryResponse;
 import com.hms.room.dto.UpdateBedStatusRequest;
@@ -16,6 +17,7 @@ import com.hms.room.repository.BedRepository;
 import com.hms.room.repository.RoomRepository;
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -28,10 +30,16 @@ public class RoomService {
 
     private final RoomRepository roomRepository;
     private final BedRepository bedRepository;
+    private final RoomEventPublisher roomEventPublisher;
 
-    public RoomService(RoomRepository roomRepository, BedRepository bedRepository) {
+    public RoomService(
+        RoomRepository roomRepository,
+        BedRepository bedRepository,
+        RoomEventPublisher roomEventPublisher
+    ) {
         this.roomRepository = roomRepository;
         this.bedRepository = bedRepository;
+        this.roomEventPublisher = roomEventPublisher;
     }
 
     @Transactional
@@ -173,6 +181,18 @@ public class RoomService {
 
         bedRepository.save(bed);
         roomRepository.save(room);
+
+        roomEventPublisher.publishRoomAllocated(new RoomAllocatedEvent(
+            UUID.randomUUID().toString(),
+            studentId,
+            studentEmail,
+            room.getId(),
+            room.getHostelName(),
+            room.getRoomNumber(),
+            bed.getBedNumber(),
+            room.getMonthlyFee(),
+            now
+        ));
 
         return toMyBedResponse(bed);
     }

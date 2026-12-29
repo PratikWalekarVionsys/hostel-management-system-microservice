@@ -36,6 +36,9 @@ class FeeServiceTest {
     @Mock
     private RoomClient roomClient;
 
+    @Mock
+    private FeeEventPublisher feeEventPublisher;
+
     @InjectMocks
     private FeeService feeService;
 
