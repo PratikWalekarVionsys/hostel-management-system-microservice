@@ -1,0 +1,28 @@
+# Build outputs
+target/
+build/
+
+# Eclipse / Spring Tool Suite (STS)
+.metadata/
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings/
+.springBeans
+.sts4-cache
+
+# IntelliJ IDEA
+.idea/
+*.iws
+*.iml
+*.ipr
+
+# VS Code
+.vscode/
+
+# OS / Environment
+.DS_Store
+Thumbs.db
+.env
+*.local
