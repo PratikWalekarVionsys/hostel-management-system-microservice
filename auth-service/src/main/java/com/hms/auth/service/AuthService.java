@@ -8,6 +8,7 @@ import com.hms.auth.entity.Role;
 import com.hms.auth.entity.User;
 import com.hms.auth.repository.UserRepository;
 import com.hms.auth.service.RefreshTokenService.RotatedToken;
+import java.util.Map;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -129,6 +130,20 @@ public class AuthService {
 
         User saved = userRepository.save(user);
         return issueTokens(saved);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> getSummary() {
+        long totalUsers = userRepository.count();
+        long totalStudents = userRepository.countByRole(Role.STUDENT);
+        long totalWardens = userRepository.countByRole(Role.WARDEN);
+        long suspendedUsers = userRepository.countBySuspendedTrue();
+        return Map.of(
+            "totalUsers", totalUsers,
+            "totalStudents", totalStudents,
+            "totalWardens", totalWardens,
+            "suspendedUsers", suspendedUsers
+        );
     }
 
     private AuthResponse issueTokens(User user) {

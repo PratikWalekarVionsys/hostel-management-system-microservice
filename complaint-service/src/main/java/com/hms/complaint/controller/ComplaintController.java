@@ -87,4 +87,16 @@ public class ComplaintController {
     public ResponseEntity<Map<String, String>> health() {
         return ResponseEntity.ok(Map.of("service", "complaint-service", "status", "UP"));
     }
+
+    @GetMapping("/summary")
+    @PreAuthorize("hasAnyRole('ADMIN', 'WARDEN')")
+    public ResponseEntity<Map<String, Object>> getSummary() {
+        return ResponseEntity.ok(complaintService.getSummary());
+    }
+
+    @GetMapping("/my-summary")
+    @PreAuthorize("hasRole('STUDENT')")
+    public ResponseEntity<Map<String, Object>> getMySummary(@AuthenticationPrincipal AuthenticatedUser currentUser) {
+        return ResponseEntity.ok(complaintService.getMySummary(currentUser.userId()));
+    }
 }

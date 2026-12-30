@@ -12,6 +12,10 @@ public interface RoomChangeRequestRepository extends JpaRepository<RoomChangeReq
 
     boolean existsByStudentIdAndStatus(Long studentId, ChangeRequestStatus status);
 
+    long countByStatus(ChangeRequestStatus status);
+
+    long countByStudentIdAndStatus(Long studentId, ChangeRequestStatus status);
+
     Page<RoomChangeRequest> findByStudentIdOrderByCreatedAtDesc(Long studentId, Pageable pageable);
 
     @Query("""

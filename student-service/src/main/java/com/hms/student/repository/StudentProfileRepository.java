@@ -15,6 +15,8 @@ public interface StudentProfileRepository extends JpaRepository<StudentProfile, 
 
     boolean existsByRollNumberIgnoreCaseAndUserIdNot(String rollNumber, Long userId);
 
+    long countByResidenceStatus(ResidenceStatus status);
+
     @Query("""
         SELECT s FROM StudentProfile s
         WHERE (:status IS NULL OR s.residenceStatus = :status)

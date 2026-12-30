@@ -12,6 +12,8 @@ import org.springframework.data.repository.query.Param;
 public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByEmail(String email);
     boolean existsByEmail(String email);
+    long countByRole(Role role);
+    long countBySuspendedTrue();
 
     @Query("""
         SELECT u FROM User u

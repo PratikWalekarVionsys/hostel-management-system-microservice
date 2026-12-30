@@ -14,6 +14,9 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.YearMonth;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -220,6 +223,56 @@ public class FeeService {
         }
         invoice.setStatus(FeeStatus.CANCELLED);
         return toResponse(feeInvoiceRepository.save(invoice));
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> getSummary(Long studentId) {
+        BigDecimal totalCollected = feeInvoiceRepository.sumAmountByStatus(studentId, FeeStatus.PAID);
+        BigDecimal totalPending = feeInvoiceRepository.sumAmountByStatus(studentId, FeeStatus.PENDING)
+            .add(feeInvoiceRepository.sumAmountByStatus(studentId, FeeStatus.OVERDUE));
+        long paidCount = studentId == null
+            ? feeInvoiceRepository.countByStatus(FeeStatus.PAID)
+            : feeInvoiceRepository.countByStudentIdAndStatus(studentId, FeeStatus.PAID);
+        long pendingCount = studentId == null
+            ? feeInvoiceRepository.countByStatus(FeeStatus.PENDING)
+            : feeInvoiceRepository.countByStudentIdAndStatus(studentId, FeeStatus.PENDING);
+        long overdueCount = studentId == null
+            ? feeInvoiceRepository.countByStatus(FeeStatus.OVERDUE)
+            : feeInvoiceRepository.countByStudentIdAndStatus(studentId, FeeStatus.OVERDUE);
+
+        Map<String, BigDecimal[]> byMonth = new LinkedHashMap<>();
+        for (Object[] row : feeInvoiceRepository.sumMonthlyByStatus(studentId)) {
+            String month = String.valueOf(row[0]);
+            FeeStatus status = (FeeStatus) row[1];
+            BigDecimal amount = (BigDecimal) row[2];
+            BigDecimal[] pair = byMonth.computeIfAbsent(month, k -> new BigDecimal[] { BigDecimal.ZERO, BigDecimal.ZERO });
+            if (status == FeeStatus.PAID) {
+                pair[0] = pair[0].add(amount);
+            } else if (status == FeeStatus.PENDING || status == FeeStatus.OVERDUE) {
+                pair[1] = pair[1].add(amount);
+            }
+        }
+
+        List<Map<String, Object>> allMonths = byMonth.entrySet().stream()
+            .map(entry -> {
+                Map<String, Object> item = new LinkedHashMap<>();
+                item.put("month", entry.getKey());
+                item.put("collected", entry.getValue()[0]);
+                item.put("pending", entry.getValue()[1]);
+                return item;
+            })
+            .toList();
+        int fromIndex = Math.max(0, allMonths.size() - 6);
+        List<Map<String, Object>> monthlySeries = allMonths.subList(fromIndex, allMonths.size());
+
+        Map<String, Object> summary = new LinkedHashMap<>();
+        summary.put("totalCollected", totalCollected);
+        summary.put("totalPending", totalPending);
+        summary.put("paidCount", paidCount);
+        summary.put("pendingCount", pendingCount);
+        summary.put("overdueCount", overdueCount);
+        summary.put("monthlySeries", monthlySeries);
+        return summary;
     }
 
     private FeeInvoiceResponse toResponse(FeeInvoice invoice) {

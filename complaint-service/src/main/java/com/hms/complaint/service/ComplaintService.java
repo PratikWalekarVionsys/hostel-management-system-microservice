@@ -9,6 +9,9 @@ import com.hms.complaint.entity.ComplaintPriority;
 import com.hms.complaint.entity.ComplaintStatus;
 import com.hms.complaint.repository.ComplaintRepository;
 import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -45,6 +48,44 @@ public class ComplaintService {
     }
 
     @Transactional(readOnly = true)
+    public Map<String, Object> getSummary() {
+        long totalComplaints = complaintRepository.count();
+        long openCount = complaintRepository.countByStatus(ComplaintStatus.OPEN);
+        long inProgressCount = complaintRepository.countByStatus(ComplaintStatus.IN_PROGRESS);
+        long resolvedCount = complaintRepository.countByStatus(ComplaintStatus.RESOLVED);
+        long rejectedCount = complaintRepository.countByStatus(ComplaintStatus.REJECTED);
+
+        List<Map<String, Object>> categoryBreakdown = complaintRepository.countByCategory().stream()
+            .map(row -> {
+                Map<String, Object> item = new LinkedHashMap<>();
+                item.put("label", String.valueOf(row[0]));
+                item.put("count", ((Number) row[1]).longValue());
+                return item;
+            })
+            .toList();
+
+        Map<String, Object> summary = new LinkedHashMap<>();
+        summary.put("totalComplaints", totalComplaints);
+        summary.put("openCount", openCount);
+        summary.put("inProgressCount", inProgressCount);
+        summary.put("resolvedCount", resolvedCount);
+        summary.put("rejectedCount", rejectedCount);
+        summary.put("categoryBreakdown", categoryBreakdown);
+        return summary;
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> getMySummary(Long studentId) {
+        Map<String, Object> summary = new LinkedHashMap<>();
+        summary.put("totalComplaints", complaintRepository.countByStudentId(studentId));
+        summary.put("openCount", complaintRepository.countByStudentIdAndStatus(studentId, ComplaintStatus.OPEN));
+        summary.put("inProgressCount", complaintRepository.countByStudentIdAndStatus(studentId, ComplaintStatus.IN_PROGRESS));
+        summary.put("resolvedCount", complaintRepository.countByStudentIdAndStatus(studentId, ComplaintStatus.RESOLVED));
+        summary.put("rejectedCount", complaintRepository.countByStudentIdAndStatus(studentId, ComplaintStatus.REJECTED));
+        return summary;
+    }
+
+    @Transactional(readOnly = true)
     public Page<ComplaintResponse> searchComplaints(
         Long studentId,
         ComplaintStatus status,
@@ -78,6 +119,44 @@ public class ComplaintService {
         }
 
         return toResponse(complaintRepository.save(complaint));
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> getSummary() {
+        long totalComplaints = complaintRepository.count();
+        long openCount = complaintRepository.countByStatus(ComplaintStatus.OPEN);
+        long inProgressCount = complaintRepository.countByStatus(ComplaintStatus.IN_PROGRESS);
+        long resolvedCount = complaintRepository.countByStatus(ComplaintStatus.RESOLVED);
+        long rejectedCount = complaintRepository.countByStatus(ComplaintStatus.REJECTED);
+
+        List<Map<String, Object>> categoryBreakdown = complaintRepository.countByCategory().stream()
+            .map(row -> {
+                Map<String, Object> item = new LinkedHashMap<>();
+                item.put("label", String.valueOf(row[0]));
+                item.put("count", ((Number) row[1]).longValue());
+                return item;
+            })
+            .toList();
+
+        Map<String, Object> summary = new LinkedHashMap<>();
+        summary.put("totalComplaints", totalComplaints);
+        summary.put("openCount", openCount);
+        summary.put("inProgressCount", inProgressCount);
+        summary.put("resolvedCount", resolvedCount);
+        summary.put("rejectedCount", rejectedCount);
+        summary.put("categoryBreakdown", categoryBreakdown);
+        return summary;
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> getMySummary(Long studentId) {
+        Map<String, Object> summary = new LinkedHashMap<>();
+        summary.put("totalComplaints", complaintRepository.countByStudentId(studentId));
+        summary.put("openCount", complaintRepository.countByStudentIdAndStatus(studentId, ComplaintStatus.OPEN));
+        summary.put("inProgressCount", complaintRepository.countByStudentIdAndStatus(studentId, ComplaintStatus.IN_PROGRESS));
+        summary.put("resolvedCount", complaintRepository.countByStudentIdAndStatus(studentId, ComplaintStatus.RESOLVED));
+        summary.put("rejectedCount", complaintRepository.countByStudentIdAndStatus(studentId, ComplaintStatus.REJECTED));
+        return summary;
     }
 
     private ComplaintResponse toResponse(Complaint complaint) {

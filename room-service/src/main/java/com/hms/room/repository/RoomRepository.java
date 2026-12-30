@@ -3,6 +3,7 @@ package com.hms.room.repository;
 import com.hms.room.entity.Room;
 import com.hms.room.entity.RoomStatus;
 import com.hms.room.entity.RoomType;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -31,4 +32,6 @@ public interface RoomRepository extends JpaRepository<Room, Long> {
         @Param("hasAc") Boolean hasAc,
         Pageable pageable
     );
+    @Query("SELECT r.roomType, COUNT(r) FROM Room r GROUP BY r.roomType")
+    List<Object[]> countByRoomType();
 }

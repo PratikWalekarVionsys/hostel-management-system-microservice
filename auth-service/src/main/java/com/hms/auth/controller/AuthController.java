@@ -134,6 +134,12 @@ public class AuthController {
         return ResponseEntity.ok(authService.activateUser(userId));
     }
 
+    @GetMapping("/summary")
+    @PreAuthorize("hasAnyRole('ADMIN', 'WARDEN')")
+    public ResponseEntity<Map<String, Object>> getSummary() {
+        return ResponseEntity.ok(authService.getSummary());
+    }
+
     private String resolveRefreshToken(String cookieToken, RefreshRequest body) {
         if (cookieToken != null && !cookieToken.isBlank()) {
             return cookieToken;

@@ -16,7 +16,9 @@ import com.hms.room.entity.RoomType;
 import com.hms.room.repository.BedRepository;
 import com.hms.room.repository.RoomRepository;
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
@@ -232,6 +234,49 @@ public class RoomService {
         Bed bed = bedRepository.findByStudentIdWithRoom(studentId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No bed allocated to this student"));
         return toMyBedResponse(bed);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> getSummary() {
+        long totalRooms = roomRepository.count();
+        long totalBeds = bedRepository.count();
+        long occupiedBeds = bedRepository.countByStatus(BedStatus.OCCUPIED);
+        long availableBeds = bedRepository.countByStatus(BedStatus.AVAILABLE);
+        int occupancyPercent = totalBeds == 0 ? 0 : (int) Math.round((occupiedBeds * 100.0) / totalBeds);
+
+        List<Map<String, Object>> roomTypeBreakdown = roomRepository.countByRoomType().stream()
+            .map(row -> {
+                Map<String, Object> item = new LinkedHashMap<>();
+                item.put("label", String.valueOf(row[0]));
+                item.put("count", ((Number) row[1]).longValue());
+                return item;
+            })
+            .toList();
+
+        Map<String, Object> summary = new LinkedHashMap<>();
+        summary.put("totalRooms", totalRooms);
+        summary.put("totalBeds", totalBeds);
+        summary.put("occupiedBeds", occupiedBeds);
+        summary.put("availableBeds", availableBeds);
+        summary.put("occupancyPercent", occupancyPercent);
+        summary.put("roomTypeBreakdown", roomTypeBreakdown);
+        return summary;
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> getMySummary(Long studentId) {
+        Map<String, Object> summary = new LinkedHashMap<>();
+        bedRepository.findByStudentIdWithRoom(studentId).ifPresentOrElse(bed -> {
+            Room room = bed.getRoom();
+            summary.put("hasBed", true);
+            summary.put("roomNumber", room.getRoomNumber());
+            summary.put("bedNumber", bed.getBedNumber());
+            summary.put("roomType", room.getRoomType().name());
+            summary.put("hasAc", room.isHasAc());
+            summary.put("hasAttachedBathroom", room.isHasAttachedBathroom());
+            summary.put("monthlyFee", room.getMonthlyFee());
+        }, () -> summary.put("hasBed", false));
+        return summary;
     }
 
     private RoomSummaryResponse toSummaryResponse(Room room) {

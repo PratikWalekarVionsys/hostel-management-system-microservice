@@ -123,6 +123,18 @@ public class FeeController {
         return ResponseEntity.ok(Map.of("service", "fee-service", "status", "UP"));
     }
 
+    @GetMapping("/summary")
+    @PreAuthorize("hasAnyRole('ADMIN', 'WARDEN')")
+    public ResponseEntity<Map<String, Object>> getSummary() {
+        return ResponseEntity.ok(feeService.getSummary(null));
+    }
+
+    @GetMapping("/my-summary")
+    @PreAuthorize("hasRole('STUDENT')")
+    public ResponseEntity<Map<String, Object>> getMySummary(@AuthenticationPrincipal AuthenticatedUser currentUser) {
+        return ResponseEntity.ok(feeService.getSummary(currentUser.userId()));
+    }
+
     @PostMapping("/plans")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<FeePlanResponse> createPlan(@Valid @RequestBody CreateFeePlanRequest request) {

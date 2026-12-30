@@ -6,6 +6,7 @@ import com.hms.student.entity.ResidenceStatus;
 import com.hms.student.entity.StudentProfile;
 import com.hms.student.repository.StudentProfileRepository;
 import java.time.Instant;
+import java.util.Map;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -108,6 +109,20 @@ public class StudentService {
         profile.setResidenceStatus(ResidenceStatus.CHECKED_OUT);
         profile.setCheckedOutAt(Instant.now());
         return toResponse(repository.save(profile));
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> getSummary() {
+        long totalProfiles = repository.count();
+        long checkedIn = repository.countByResidenceStatus(ResidenceStatus.CHECKED_IN);
+        long notCheckedIn = repository.countByResidenceStatus(ResidenceStatus.NOT_CHECKED_IN);
+        long checkedOut = repository.countByResidenceStatus(ResidenceStatus.CHECKED_OUT);
+        return Map.of(
+            "totalProfiles", totalProfiles,
+            "checkedIn", checkedIn,
+            "notCheckedIn", notCheckedIn,
+            "checkedOut", checkedOut
+        );
     }
 
     private StudentProfileResponse toResponse(StudentProfile profile) {

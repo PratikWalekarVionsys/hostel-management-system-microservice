@@ -124,6 +124,18 @@ public class RoomController {
         return ResponseEntity.ok(roomService.getMyBed(currentUser.userId()));
     }
 
+    @GetMapping("/summary")
+    @PreAuthorize("hasAnyRole('ADMIN', 'WARDEN')")
+    public ResponseEntity<Map<String, Object>> getSummary() {
+        return ResponseEntity.ok(roomService.getSummary());
+    }
+
+    @GetMapping("/my-summary")
+    @PreAuthorize("hasRole('STUDENT')")
+    public ResponseEntity<Map<String, Object>> getMySummary(@AuthenticationPrincipal AuthenticatedUser currentUser) {
+        return ResponseEntity.ok(roomService.getMySummary(currentUser.userId()));
+    }
+
     @GetMapping("/health")
     public ResponseEntity<Map<String, String>> health() {
         return ResponseEntity.ok(Map.of("service", "room-service", "status", "UP"));

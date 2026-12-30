@@ -80,6 +80,12 @@ public class StudentController {
         return ResponseEntity.ok(studentService.checkOut(userId));
     }
 
+    @GetMapping("/summary")
+    @PreAuthorize("hasAnyRole('ADMIN', 'WARDEN')")
+    public ResponseEntity<Map<String, Object>> getSummary() {
+        return ResponseEntity.ok(studentService.getSummary());
+    }
+
     @GetMapping("/health")
     public ResponseEntity<Map<String, String>> health() {
         return ResponseEntity.ok(Map.of("service", "student-service", "status", "UP"));
