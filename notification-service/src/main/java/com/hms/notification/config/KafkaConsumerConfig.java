@@ -1,5 +1,6 @@
 package com.hms.notification.config;
 
+import com.hms.notification.dto.ActivityLogEvent;
 import com.hms.notification.dto.FeePaidEvent;
 import com.hms.notification.dto.RoomAllocatedEvent;
 import java.util.HashMap;
@@ -31,6 +32,11 @@ public class KafkaConsumerConfig {
     @Bean
     public ConcurrentKafkaListenerContainerFactory<String, FeePaidEvent> feePaidListenerFactory() {
         return buildFactory(FeePaidEvent.class);
+    }
+
+    @Bean
+    public ConcurrentKafkaListenerContainerFactory<String, ActivityLogEvent> activityLogListenerFactory() {
+        return buildFactory(ActivityLogEvent.class);
     }
 
     private <T> ConcurrentKafkaListenerContainerFactory<String, T> buildFactory(Class<T> targetType) {

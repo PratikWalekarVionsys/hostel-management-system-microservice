@@ -1,6 +1,8 @@
 package com.hms.notification.controller;
 
+import com.hms.notification.entity.ActivityLog;
 import com.hms.notification.entity.NotificationLog;
+import com.hms.notification.repository.ActivityLogRepository;
 import com.hms.notification.repository.NotificationLogRepository;
 import java.util.Map;
 import org.springframework.data.domain.Page;
@@ -17,9 +19,14 @@ import org.springframework.web.bind.annotation.RestController;
 public class NotificationController {
 
     private final NotificationLogRepository logRepository;
+    private final ActivityLogRepository activityLogRepository;
 
-    public NotificationController(NotificationLogRepository logRepository) {
+    public NotificationController(
+        NotificationLogRepository logRepository,
+        ActivityLogRepository activityLogRepository
+    ) {
         this.logRepository = logRepository;
+        this.activityLogRepository = activityLogRepository;
     }
 
     @GetMapping("/logs")
@@ -33,6 +40,17 @@ public class NotificationController {
             );
         }
         return ResponseEntity.ok(logRepository.findAll(pageable));
+    }
+
+    @GetMapping("/activity-logs")
+    public ResponseEntity<Page<ActivityLog>> getActivityLogs(
+        @RequestParam(required = false) String userEmail,
+        @RequestParam(required = false) String method,
+        @PageableDefault(size = 20) Pageable pageable
+    ) {
+        String email = (userEmail == null || userEmail.isBlank()) ? null : userEmail.trim();
+        String httpMethod = (method == null || method.isBlank()) ? null : method.trim();
+        return ResponseEntity.ok(activityLogRepository.searchLogs(email, httpMethod, pageable));
     }
 
     @GetMapping("/health")
