@@ -1,5 +1,6 @@
 package com.hms.student.service;
 
+import com.hms.student.dto.StudentChangedEvent;
 import com.hms.student.dto.StudentProfileResponse;
 import com.hms.student.dto.UpsertStudentProfileRequest;
 import com.hms.student.entity.ResidenceStatus;
@@ -7,6 +8,7 @@ import com.hms.student.entity.StudentProfile;
 import com.hms.student.repository.StudentProfileRepository;
 import java.time.Instant;
 import java.util.Map;
+import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -18,9 +20,14 @@ import org.springframework.web.server.ResponseStatusException;
 public class StudentService {
 
     private final StudentProfileRepository repository;
+    private final StudentEventPublisher eventPublisher;
 
-    public StudentService(StudentProfileRepository repository) {
+    public StudentService(
+        StudentProfileRepository repository,
+        StudentEventPublisher eventPublisher
+    ) {
         this.repository = repository;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional
@@ -52,7 +59,9 @@ public class StudentService {
         profile.setEmergencyContact(request.emergencyContact());
         profile.setAddress(request.address());
 
-        return toResponse(repository.save(profile));
+        StudentProfile saved = repository.save(profile);
+        publishChange("PROFILE_UPDATED", saved);
+        return toResponse(saved);
     }
 
     @Transactional(readOnly = true)
@@ -94,7 +103,9 @@ public class StudentService {
         profile.setResidenceStatus(ResidenceStatus.CHECKED_IN);
         profile.setCheckedInAt(Instant.now());
         profile.setCheckedOutAt(null);
-        return toResponse(repository.save(profile));
+        StudentProfile saved = repository.save(profile);
+        publishChange("CHECKED_IN", saved);
+        return toResponse(saved);
     }
 
     @Transactional
@@ -108,7 +119,25 @@ public class StudentService {
 
         profile.setResidenceStatus(ResidenceStatus.CHECKED_OUT);
         profile.setCheckedOutAt(Instant.now());
-        return toResponse(repository.save(profile));
+        StudentProfile saved = repository.save(profile);
+        publishChange("CHECKED_OUT", saved);
+        return toResponse(saved);
+    }
+
+    private void publishChange(String action, StudentProfile profile) {
+        if (eventPublisher == null) {
+            return;
+        }
+        eventPublisher.publish(new StudentChangedEvent(
+            UUID.randomUUID().toString(),
+            action,
+            profile.getUserId(),
+            profile.getEmail(),
+            profile.getFullName(),
+            profile.getRollNumber(),
+            profile.getResidenceStatus(),
+            Instant.now()
+        ));
     }
 
     @Transactional(readOnly = true)

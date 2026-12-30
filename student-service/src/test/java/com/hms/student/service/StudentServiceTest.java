@@ -26,6 +26,9 @@ class StudentServiceTest {
     @Mock
     private StudentProfileRepository repository;
 
+    @Mock
+    private StudentEventPublisher eventPublisher;
+
     @InjectMocks
     private StudentService studentService;
 

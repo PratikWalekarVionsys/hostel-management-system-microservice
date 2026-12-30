@@ -1,12 +1,15 @@
 package com.hms.gateway.filter;
 
 import com.hms.gateway.dto.ActivityLogEvent;
+import com.hms.gateway.dto.LiveEvent;
+import com.hms.gateway.service.LiveEventHub;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.concurrent.ConcurrentLinkedDeque;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Component;
 
@@ -18,17 +21,38 @@ public class ActivityLogPublisher {
     private static final Logger log = LoggerFactory.getLogger(ActivityLogPublisher.class);
 
     private final KafkaTemplate<String, Object> kafkaTemplate;
+    private final LiveEventHub liveEventHub;
     private final Deque<ActivityLogEvent> recentEvents = new ConcurrentLinkedDeque<>();
 
     public ActivityLogPublisher(KafkaTemplate<String, Object> kafkaTemplate) {
+        this(kafkaTemplate, null);
+    }
+
+    @Autowired
+    public ActivityLogPublisher(
+        KafkaTemplate<String, Object> kafkaTemplate,
+        LiveEventHub liveEventHub
+    ) {
         this.kafkaTemplate = kafkaTemplate;
+        this.liveEventHub = liveEventHub;
     }
 
     public void publish(ActivityLogEvent event) {
-        if (event != null && event.path() != null && !event.path().startsWith("/api/dashboard")) {
+        if (event != null && event.path() != null
+            && !event.path().startsWith("/api/dashboard")
+            && !event.path().startsWith("/api/events")) {
             recentEvents.addFirst(event);
             while (recentEvents.size() > MAX_RECENT_EVENTS) {
                 recentEvents.pollLast();
+            }
+            if (liveEventHub != null && isMutatingSuccess(event)) {
+                liveEventHub.publish(new LiveEvent(
+                    resolveDomain(event.path()),
+                    event.method(),
+                    event.userEmail(),
+                    event.path(),
+                    event.timestamp()
+                ));
             }
         }
         try {
@@ -66,5 +90,20 @@ public class ActivityLogPublisher {
             }
         }
         return result;
+    }
+
+    private boolean isMutatingSuccess(ActivityLogEvent event) {
+        String m = event.method();
+        return event.statusCode() < 400
+            && ("POST".equals(m) || "PUT".equals(m) || "PATCH".equals(m) || "DELETE".equals(m));
+    }
+
+    private String resolveDomain(String path) {
+        if (path.startsWith("/api/students")) return "STUDENT";
+        if (path.startsWith("/api/rooms")) return "ROOM";
+        if (path.startsWith("/api/fees")) return "FEE";
+        if (path.startsWith("/api/complaints")) return "COMPLAINT";
+        if (path.startsWith("/api/auth")) return "AUTH";
+        return "SYSTEM";
     }
 }
