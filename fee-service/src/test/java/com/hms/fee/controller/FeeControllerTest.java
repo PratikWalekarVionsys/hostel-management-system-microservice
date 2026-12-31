@@ -170,16 +170,20 @@ class FeeControllerTest {
     @Test
     void createPlan_shouldReturn201_whenCallerIsAdmin() throws Exception {
         FeePlanResponse response = new FeePlanResponse(
-            1L, "Annual Saver", PlanDuration.YEARLY, 12, new BigDecimal("15.00"), "15% off", true, Instant.now()
+            1L, "Annual Saver", PlanDuration.YEARLY, 12,
+            new BigDecimal("60000.00"), new BigDecimal("15.00"), new BigDecimal("9000.00"), new BigDecimal("51000.00"),
+            "15% off", true, Instant.now()
         );
         when(feePlanService.createPlan(any())).thenReturn(response);
 
         mockMvc.perform(post("/api/fees/plans")
                 .with(user("admin@hms.com").roles("ADMIN"))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"name\":\"Annual Saver\",\"duration\":\"YEARLY\",\"discountPercent\":15}"))
+                .content("{\"name\":\"Annual Saver\",\"duration\":\"YEARLY\",\"basePrice\":60000,\"discountPercent\":15}"))
             .andExpect(status().isCreated())
             .andExpect(jsonPath("$.durationMonths").value(12))
+            .andExpect(jsonPath("$.basePrice").value(60000.0))
+            .andExpect(jsonPath("$.finalPrice").value(51000.0))
             .andExpect(jsonPath("$.discountPercent").value(15.0));
     }
 
@@ -196,7 +200,11 @@ class FeeControllerTest {
     @Test
     void listPlans_shouldReturn200_whenCallerIsStudent() throws Exception {
         when(feePlanService.listPlans(false)).thenReturn(List.of(
-            new FeePlanResponse(1L, "Annual Saver", PlanDuration.YEARLY, 12, new BigDecimal("15.00"), null, true, Instant.now())
+            new FeePlanResponse(
+                1L, "Annual Saver", PlanDuration.YEARLY, 12,
+                new BigDecimal("60000.00"), new BigDecimal("15.00"), new BigDecimal("9000.00"), new BigDecimal("51000.00"),
+                "Save 15%", true, Instant.now()
+            )
         ));
 
         mockMvc.perform(get("/api/fees/plans")

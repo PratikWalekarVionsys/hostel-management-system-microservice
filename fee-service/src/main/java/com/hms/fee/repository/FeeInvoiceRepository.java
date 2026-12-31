@@ -14,6 +14,8 @@ public interface FeeInvoiceRepository extends JpaRepository<FeeInvoice, Long> {
 
     boolean existsByStudentIdAndBillingMonth(Long studentId, String billingMonth);
 
+    boolean existsByStudentIdAndBillingMonthAndStatusNot(Long studentId, String billingMonth, FeeStatus status);
+
     boolean existsByTransactionReference(String transactionReference);
 
     @Query("""

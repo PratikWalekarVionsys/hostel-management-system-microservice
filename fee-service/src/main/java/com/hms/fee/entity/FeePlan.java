@@ -38,6 +38,9 @@ public class FeePlan {
     @Column(nullable = false)
     private Integer durationMonths;
 
+    @Column(precision = 10, scale = 2)
+    private BigDecimal basePrice;
+
     @Column(nullable = false, precision = 5, scale = 2)
     private BigDecimal discountPercent = BigDecimal.ZERO;
 
@@ -91,6 +94,14 @@ public class FeePlan {
 
     public Integer getDurationMonths() {
         return durationMonths;
+    }
+
+    public BigDecimal getBasePrice() {
+        return basePrice;
+    }
+
+    public void setBasePrice(BigDecimal basePrice) {
+        this.basePrice = basePrice;
     }
 
     public BigDecimal getDiscountPercent() {

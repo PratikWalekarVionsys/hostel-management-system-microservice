@@ -19,7 +19,7 @@ import java.time.LocalDate;
 @Table(
     name = "fee_invoices",
     indexes = {
-        @Index(name = "uk_fee_student_month", columnList = "studentId, billingMonth", unique = true),
+        @Index(name = "idx_fee_student_month", columnList = "studentId, billingMonth"),
         @Index(name = "idx_fee_student_status", columnList = "studentId, status"),
         @Index(name = "idx_fee_status_due", columnList = "status, dueDate")
     }

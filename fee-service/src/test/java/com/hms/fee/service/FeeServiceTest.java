@@ -70,7 +70,6 @@ class FeeServiceTest {
             7L, "john@hms.com", 1L, "101", "B1", "2026-12",
             new BigDecimal("5000.00"), LocalDate.of(2026, 12, 10), "Dec rent"
         );
-        when(feeInvoiceRepository.existsByStudentIdAndBillingMonth(7L, "2026-12")).thenReturn(false);
         when(feeInvoiceRepository.save(any(FeeInvoice.class))).thenReturn(pendingInvoice);
 
         FeeInvoiceResponse response = feeService.createInvoice(request);
@@ -81,14 +80,12 @@ class FeeServiceTest {
     }
 
     @Test
-    void createInvoice_shouldThrowConflict_whenDuplicateStudentAndMonth() {
-        CreateFeeInvoiceRequest request = new CreateFeeInvoiceRequest(
-            7L, "john@hms.com", 1L, "101", "B1", "2026-12",
-            new BigDecimal("5000.00"), LocalDate.of(2026, 12, 10), null
-        );
-        when(feeInvoiceRepository.existsByStudentIdAndBillingMonth(7L, "2026-12")).thenReturn(true);
+    void generateMyRoomInvoice_shouldThrowConflict_whenActiveInvoiceExists() {
+        when(feeInvoiceRepository.existsByStudentIdAndBillingMonthAndStatusNot(
+            7L, "2026-12", FeeStatus.CANCELLED)).thenReturn(true);
 
-        assertThatThrownBy(() -> feeService.createInvoice(request))
+        assertThatThrownBy(() -> feeService.generateMyRoomInvoice(
+            7L, "john@hms.com", "Bearer token", new GenerateMyRoomFeeRequest("2026-12", null)))
             .isInstanceOf(ResponseStatusException.class)
             .extracting(ex -> ((ResponseStatusException) ex).getStatusCode())
             .isEqualTo(HttpStatus.CONFLICT);
@@ -100,7 +97,8 @@ class FeeServiceTest {
             1L, "Boys Hostel A", "A", 1, "101", "DOUBLE",
             new BigDecimal("5000.00"), 100L, "B1", "OCCUPIED"
         );
-        when(feeInvoiceRepository.existsByStudentIdAndBillingMonth(7L, "2026-12")).thenReturn(false);
+        when(feeInvoiceRepository.existsByStudentIdAndBillingMonthAndStatusNot(
+            7L, "2026-12", FeeStatus.CANCELLED)).thenReturn(false);
         when(roomClient.getMyAllocatedBed("Bearer token")).thenReturn(allocated);
         when(feeInvoiceRepository.save(any(FeeInvoice.class))).thenReturn(pendingInvoice);
 
@@ -126,7 +124,7 @@ class FeeServiceTest {
         yearlyPlan.setDiscountPercent(new BigDecimal("15.00"));
         yearlyPlan.setActive(true);
 
-        when(feeInvoiceRepository.existsByStudentIdAndBillingMonth(7L, "2026-12")).thenReturn(false);
+        when(feeInvoiceRepository.existsByStudentIdAndBillingMonthAndStatusNot(7L, "2026-12", FeeStatus.CANCELLED)).thenReturn(false);
         when(feePlanService.getActivePlanOrThrow(5L)).thenReturn(yearlyPlan);
         when(roomClient.getMyAllocatedBed("Bearer token")).thenReturn(allocated);
         when(feeInvoiceRepository.save(any(FeeInvoice.class))).thenAnswer(inv -> {
@@ -149,7 +147,7 @@ class FeeServiceTest {
 
     @Test
     void generateMyRoomInvoice_shouldThrowConflict_whenSelectedPlanIsInactive() {
-        when(feeInvoiceRepository.existsByStudentIdAndBillingMonth(7L, "2026-12")).thenReturn(false);
+        when(feeInvoiceRepository.existsByStudentIdAndBillingMonthAndStatusNot(7L, "2026-12", FeeStatus.CANCELLED)).thenReturn(false);
         when(feePlanService.getActivePlanOrThrow(9L))
             .thenThrow(new ResponseStatusException(HttpStatus.CONFLICT, "Selected fee plan is no longer active"));
 

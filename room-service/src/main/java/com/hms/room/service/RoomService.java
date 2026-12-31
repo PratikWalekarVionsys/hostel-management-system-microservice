@@ -264,6 +264,27 @@ public class RoomService {
     }
 
     @Transactional(readOnly = true)
+    public Map<String, Object> getPublicOverview() {
+        long totalRooms = roomRepository.count();
+        long totalBeds = bedRepository.count();
+        long occupiedBeds = bedRepository.countByStatus(BedStatus.OCCUPIED);
+        long availableBeds = bedRepository.countByStatus(BedStatus.AVAILABLE);
+
+        List<RoomSummaryResponse> sampleRooms = roomRepository.findAll(org.springframework.data.domain.PageRequest.of(0, 4))
+            .stream()
+            .map(this::toSummaryResponse)
+            .toList();
+
+        Map<String, Object> overview = new LinkedHashMap<>();
+        overview.put("totalRooms", totalRooms);
+        overview.put("totalBeds", totalBeds);
+        overview.put("occupiedBeds", occupiedBeds);
+        overview.put("availableBeds", availableBeds);
+        overview.put("rooms", sampleRooms);
+        return overview;
+    }
+
+    @Transactional(readOnly = true)
     public Map<String, Object> getMySummary(Long studentId) {
         Map<String, Object> summary = new LinkedHashMap<>();
         bedRepository.findByStudentIdWithRoom(studentId).ifPresentOrElse(bed -> {

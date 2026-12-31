@@ -46,10 +46,11 @@ public class ActivityLogPublisher {
                 recentEvents.pollLast();
             }
             if (liveEventHub != null && isMutatingSuccess(event)) {
+                boolean isStaffCaller = "ADMIN".equals(event.userRole()) || "WARDEN".equals(event.userRole());
                 liveEventHub.publish(new LiveEvent(
                     resolveDomain(event.path()),
                     event.method(),
-                    event.userEmail(),
+                    isStaffCaller ? null : event.userEmail(),
                     event.path(),
                     event.timestamp()
                 ));

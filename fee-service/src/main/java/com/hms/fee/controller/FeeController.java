@@ -150,6 +150,11 @@ public class FeeController {
         return ResponseEntity.ok(feePlanService.updatePlan(planId, request));
     }
 
+    @GetMapping("/plans/public")
+    public ResponseEntity<List<FeePlanResponse>> listPublicPlans() {
+        return ResponseEntity.ok(feePlanService.listPlans(false));
+    }
+
     @GetMapping("/plans")
     public ResponseEntity<List<FeePlanResponse>> listPlans(
         @RequestParam(defaultValue = "false") boolean includeInactive,

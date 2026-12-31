@@ -34,7 +34,7 @@ class FeePlanServiceTest {
     @Test
     void createPlan_shouldDeriveDurationMonthsAndSave() {
         CreateFeePlanRequest request = new CreateFeePlanRequest(
-            "Annual Saver", PlanDuration.YEARLY, new BigDecimal("15.00"), "15% off yearly"
+            "Annual Saver", PlanDuration.YEARLY, new BigDecimal("60000.00"), new BigDecimal("15.00"), "15% off yearly"
         );
         when(feePlanRepository.existsByNameIgnoreCase("Annual Saver")).thenReturn(false);
         when(feePlanRepository.save(any(FeePlan.class))).thenAnswer(inv -> {
@@ -48,14 +48,17 @@ class FeePlanServiceTest {
         assertThat(response.id()).isEqualTo(1L);
         assertThat(response.duration()).isEqualTo(PlanDuration.YEARLY);
         assertThat(response.durationMonths()).isEqualTo(12);
+        assertThat(response.basePrice()).isEqualByComparingTo("60000.00");
         assertThat(response.discountPercent()).isEqualByComparingTo("15.00");
+        assertThat(response.discountAmount()).isEqualByComparingTo("9000.00");
+        assertThat(response.finalPrice()).isEqualByComparingTo("51000.00");
         assertThat(response.active()).isTrue();
     }
 
     @Test
     void createPlan_shouldThrowConflict_whenNameAlreadyExists() {
         CreateFeePlanRequest request = new CreateFeePlanRequest(
-            "Annual Saver", PlanDuration.YEARLY, new BigDecimal("15.00"), null
+            "Annual Saver", PlanDuration.YEARLY, new BigDecimal("60000.00"), new BigDecimal("15.00"), null
         );
         when(feePlanRepository.existsByNameIgnoreCase("Annual Saver")).thenReturn(true);
 
@@ -78,10 +81,11 @@ class FeePlanServiceTest {
         when(feePlanRepository.save(any(FeePlan.class))).thenAnswer(inv -> inv.getArgument(0));
 
         FeePlanResponse updated = feePlanService.updatePlan(
-            2L, new UpdateFeePlanRequest(null, new BigDecimal("12.50"), "Updated", false)
+            2L, new UpdateFeePlanRequest(null, new BigDecimal("30000.00"), new BigDecimal("12.50"), "Updated", false)
         );
 
         assertThat(updated.discountPercent()).isEqualByComparingTo("12.50");
+        assertThat(updated.finalPrice()).isEqualByComparingTo("26250.00");
         assertThat(updated.active()).isFalse();
         assertThat(updated.durationMonths()).isEqualTo(6);
     }

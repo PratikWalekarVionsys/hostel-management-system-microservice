@@ -9,7 +9,10 @@ public record FeePlanResponse(
     String name,
     PlanDuration duration,
     Integer durationMonths,
+    BigDecimal basePrice,
     BigDecimal discountPercent,
+    BigDecimal discountAmount,
+    BigDecimal finalPrice,
     String description,
     boolean active,
     Instant createdAt

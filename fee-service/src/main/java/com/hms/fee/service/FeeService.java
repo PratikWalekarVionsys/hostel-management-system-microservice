@@ -49,13 +49,6 @@ public class FeeService {
 
     @Transactional
     public FeeInvoiceResponse createInvoice(CreateFeeInvoiceRequest request) {
-        if (feeInvoiceRepository.existsByStudentIdAndBillingMonth(request.studentId(), request.billingMonth())) {
-            throw new ResponseStatusException(
-                HttpStatus.CONFLICT,
-                "Fee invoice already exists for student " + request.studentId() + " for " + request.billingMonth()
-            );
-        }
-
         FeeInvoice invoice = new FeeInvoice();
         invoice.setStudentId(request.studentId());
         invoice.setStudentEmail(request.studentEmail().trim());
@@ -78,7 +71,8 @@ public class FeeService {
         String authorizationHeader,
         GenerateMyRoomFeeRequest request
     ) {
-        if (feeInvoiceRepository.existsByStudentIdAndBillingMonth(studentId, request.billingMonth())) {
+        if (feeInvoiceRepository.existsByStudentIdAndBillingMonthAndStatusNot(
+            studentId, request.billingMonth(), FeeStatus.CANCELLED)) {
             throw new ResponseStatusException(
                 HttpStatus.CONFLICT,
                 "Fee invoice already exists for " + request.billingMonth()
@@ -94,7 +88,11 @@ public class FeeService {
 
         int months = selectedPlan != null ? selectedPlan.getDurationMonths() : 1;
         BigDecimal discountPercent = selectedPlan != null ? selectedPlan.getDiscountPercent() : BigDecimal.ZERO;
-        BigDecimal baseAmount = allocatedBed.monthlyFee().multiply(BigDecimal.valueOf(months));
+        BigDecimal baseAmount = (selectedPlan != null
+            && selectedPlan.getBasePrice() != null
+            && selectedPlan.getBasePrice().compareTo(BigDecimal.ZERO) > 0)
+            ? selectedPlan.getBasePrice()
+            : allocatedBed.monthlyFee().multiply(BigDecimal.valueOf(months));
         BigDecimal discountAmount = baseAmount
             .multiply(discountPercent)
             .divide(HUNDRED, 2, RoundingMode.HALF_UP);

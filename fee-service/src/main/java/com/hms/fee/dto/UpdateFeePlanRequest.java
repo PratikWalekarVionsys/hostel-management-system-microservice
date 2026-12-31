@@ -9,6 +9,9 @@ public record UpdateFeePlanRequest(
     @Size(max = 100)
     String name,
 
+    @DecimalMin(value = "0.0", message = "Plan amount cannot be negative")
+    BigDecimal basePrice,
+
     @DecimalMin(value = "0.0", message = "Discount cannot be negative")
     @DecimalMax(value = "100.0", message = "Discount cannot exceed 100%")
     BigDecimal discountPercent,

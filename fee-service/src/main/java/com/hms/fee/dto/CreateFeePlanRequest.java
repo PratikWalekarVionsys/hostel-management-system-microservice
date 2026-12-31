@@ -16,6 +16,9 @@ public record CreateFeePlanRequest(
     @NotNull(message = "Plan duration is required")
     PlanDuration duration,
 
+    @DecimalMin(value = "0.0", message = "Plan amount cannot be negative")
+    BigDecimal basePrice,
+
     @NotNull(message = "Discount percent is required")
     @DecimalMin(value = "0.0", message = "Discount cannot be negative")
     @DecimalMax(value = "100.0", message = "Discount cannot exceed 100%")

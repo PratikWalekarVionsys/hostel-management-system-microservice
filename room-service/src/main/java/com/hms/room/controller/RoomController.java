@@ -140,4 +140,9 @@ public class RoomController {
     public ResponseEntity<Map<String, String>> health() {
         return ResponseEntity.ok(Map.of("service", "room-service", "status", "UP"));
     }
+
+    @GetMapping("/public-overview")
+    public ResponseEntity<Map<String, Object>> publicOverview() {
+        return ResponseEntity.ok(roomService.getPublicOverview());
+    }
 }
